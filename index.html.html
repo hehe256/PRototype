@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PCK Diagnostic & AI Tutor</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Google Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Load Marked.js for Markdown Rendering -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        /* Use Inter as the default font */
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Custom scrollbar for a cleaner look in the chatbox */
+        #chat-box::-webkit-scrollbar {
+            width: 6px;
+        }
+        #chat-box::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 10px;
+        }
+        #chat-box::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 10px;
+        }
+        #chat-box::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+        /* Simple pulse for typing indicator */
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        .typing-pulse {
+            animation: pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+
+        /* Styles for rendered markdown content inside chat bubbles */
+        #chat-box > div p {
+            margin-bottom: 0.5rem; /* Space between paragraphs */
+        }
+        #chat-box > div p:last-child {
+            margin-bottom: 0;
+        }
+        #chat-box > div ul, #chat-box > div ol {
+            margin-left: 1.5rem;
+            list-style: revert; /* Use bullets/numbers */
+            margin-top: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+        #chat-box > div li {
+            margin-bottom: 0.25rem;
+        }
+        #chat-box > div hr {
+            margin-top: 0.75rem;
+            margin-bottom: 0.75rem;
+            border-top-width: 2px;
+            border-color: #e2e8f0; /* slate-200 */
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-900">
+
+    <!-- Header -->
+    <header class="bg-blue-800 text-white p-6 shadow-md">
+        <div class="max-w-4xl mx-auto text-center">
+            <h1 class="text-3xl font-bold">PCK Diagnostic & AI Tutor</h1>
+            <p class="text-lg text-blue-100 mt-1 italic">Research Edition: Fostering Teacher Expertise</p>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="max-w-4xl mx-auto p-4 sm:p-8 my-8">
+        <div class="bg-white rounded-xl shadow-lg p-6 sm:p-10">
+
+            <!-- === STAGE 1: CONTENT KNOWLEDGE (CK) === -->
+            <section id="ck-section">
+                <h2 class="text-2xl font-bold text-blue-800 border-l-4 border-blue-700 pl-3 mb-4">
+                    Stage 1: Content Knowledge Diagnostic
+                </h2>
+                <p class="text-slate-600 mb-6">
+                    Please answer the following questions. Your responses will help tailor the pedagogical scenario to your specific needs.
+                </p>
+                <!-- CK Questions will be dynamically inserted here -->
+                <div id="ck-questions-container" class="space-y-6"></div>
+ 
+                <button id="submit-ck-btn" onclick="submitCK()" class="mt-8 bg-blue-700 text-white font-semibold py-2 px-6 rounded-lg shadow hover:bg-blue-600 transition duration-300">
+                    Submit Content Knowledge
+                </button>
+                <p id="ck-result" class="mt-4 text-lg font-semibold"></p>
+            </section>
+
+            <!-- === STAGE 2: PEDAGOGICAL KNOWLEDGE (PK) === -->
+            <section id="pk-section" class="hidden">
+                <h2 class="text-2xl font-bold text-blue-800 border-l-4 border-blue-700 pl-3 mb-4">
+                    Stage 2: Adaptive Pedagogical Task
+                </h2>
+                <p class="text-slate-600 mb-6">
+                    Based on your content responses, please address the following common student misconception.
+                </p>
+                <div class="my-6 p-5 bg-slate-50 rounded-lg border border-slate-200">
+                    <p class="font-bold text-lg mb-2">Your Scenario:</p>
+                    <!-- PK Scenario text will be dynamically inserted here -->
+                    <p id="pk-scenario-text" class="text-slate-700 mb-4"></p>
+                    
+                    <p class="font-semibold text-slate-800 mb-3">Select your pedagogical moves:</p>
+                    <!-- PK Options will be dynamically inserted here -->
+                    <div id="pk-options-container" class="flex flex-col gap-2"></div>
+                    
+                    <p class="font-semibold text-slate-800 mt-6 mb-2">Justify your approach (1-2 sentences):</p>
+                    <textarea id="pk-text" rows="4" placeholder="e.g., 'I would start with the analogy to establish a shared model, then use the demo to challenge their prediction...'" class="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none"></textarea>
+                </div>
+                
+                <button id="submit-pk-btn" onclick="submitPK()" class="mt-4 bg-blue-700 text-white font-semibold py-2 px-6 rounded-lg shadow hover:bg-blue-600 transition duration-300">
+                    Submit & Start AI Analysis
+                </button>
+            </section>
+
+            <!-- === STAGE 3: AI TUTOR CHAT === -->
+            <section id="chat-section" class="hidden">
+                <h2 class="text-2xl font-bold text-blue-800 border-l-4 border-blue-700 pl-3 mb-4">
+                    Stage 3: AI Pedagogical Coach
+                </h2>
+                <p class="text-slate-600 mb-6">
+                    The AI tutor is analyzing your CK and PK responses to provide initial feedback. Please wait a moment.
+                </p>
+                
+                <!-- Chat Box -->
+                <div id="chat-box" class="h-96 overflow-y-auto border border-slate-300 rounded-lg p-4 bg-slate-50 mb-4 flex flex-col gap-4">
+                    <!-- Chat messages will be dynamically inserted here -->
+                </div>
+                
+                <!-- Typing Indicator -->
+                <div id="typing-indicator" class="hidden flex items-center gap-2 mb-4">
+                    <div class="h-2 w-2 bg-blue-500 rounded-full typing-pulse" style="animation-delay: 0s;"></div>
+                    <div class="h-2 w-2 bg-blue-500 rounded-full typing-pulse" style="animation-delay: 0.2s;"></div>
+                    <div class="h-2 w-2 bg-blue-500 rounded-full typing-pulse" style="animation-delay: 0.4s;"></div>
+                    <span class="text-sm text-slate-500">AI Tutor is typing...</span>
+                </div>
+
+                <!-- Chat Input -->
+                <div class="flex gap-3">
+                    <input type="text" id="user-input" placeholder="Ask for feedback or a 'micro-teaching script'..." class="flex-1 p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none" onkeydown="if(event.key === 'Enter') sendMessage()">
+                    <button id="send-btn" onclick="sendMessage()" class="bg-blue-700 text-white font-semibold py-3 px-6 rounded-lg shadow hover:bg-blue-600 transition duration-300 disabled:opacity-50">
+                        Send
+                    </button>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="text-center py-6 px-4">
+        <p class="text-sm text-slate-500">© 2025 International Research Prototype | For Academic Demonstration Purposes Only</p>
+    </footer>
+
+<script>
+    // --- API Configuration ---
+    // IMPORTANT: Leave apiKey as an empty string.
+    // The environment will automatically provide the key.
+    const apiKey = ""; 
+    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+
+    // --- DOM Elements ---
+    let ckSection, pkSection, chatSection, chatBox, userInput, sendBtn, typingIndicator, ckResult;
+
+    // --- Application State ---
+    let userJourney = {
+        ckScore: 0,
+        ckTotal: 0,
+        ckAnswers: {},
+        ckErrors: [], // Store concepts they got wrong
+        pkScenario: null,
+        pkResponseText: "",
+        pkResponseChoices: []
+    };
+    let chatHistory = [];
+    let isAILoading = false;
+
+    // --- "Database" of Questions and Scenarios ---
+    
+    // Generic PK options for use in scenarios
+    const genericPKOptions = [
+        { id: 'demo', text: 'Use a hands-on demo (e.g., real circuits)' },
+        { id: 'question', text: 'Ask probing questions to expose their thinking' },
+        { id: 'analogy', text: 'Use a common analogy (e.g., water pipes)' },
+        { id: 'predict', text: 'Have them predict, observe, and explain (POE)' },
+        { id: 'explain', text: 'Give a direct, corrective explanation' }
+    ];
+
+    const ckQuestions = [
+        {
+            id: 'q1',
+            concept: 'Series Circuit Current',
+            question: 'In a simple series circuit, which quantity remains constant across all components (like bulbs)?',
+            options: ['Voltage', 'Current', 'Resistance', 'Power'],
+            answer: 'Current',
+            // This PK scenario is *specifically* about the concept in Q1
+            pkScenarioIfWrong: {
+                text: "A 7th-grade student correctly builds a series circuit with two bulbs but is confused. They say, 'The first bulb is bright, but the second is dimmer. I think the first bulb must be using up most of the current.' How do you address this specific misconception?",
+                options: genericPKOptions
+            }
+        },
+        {
+            id: 'q2',
+            concept: 'Voltage Definition',
+            question: 'Voltage is best described as:',
+            options: ['The speed of the charge flow', 'The "push" or "energy per unit charge"', 'The opposition to the charge flow', 'The rate of energy use'],
+            answer: 'The "push" or "energy per unit charge"',
+            // This PK scenario is *specifically* about the concept in Q2
+            pkScenarioIfWrong: {
+                text: "A student is looking at a 1.5V battery and a 9V battery. They ask, 'What does 9 Volts even mean? Is it just 9 times... more electricity than the other one?' How do you explain the concept of Voltage to them in an intuitive way?",
+                options: genericPKOptions
+            }
+        }
+    ];
+
+    // This scenario is for users who pass the CK test
+    const advancedPKScenario = {
+        text: "You've shown a solid grasp of the basics. Here's a tougher scenario: A student wires a series and a parallel circuit, each with identical bulbs and an identical battery. They are shocked that the bulbs in the parallel circuit are *brighter* than the one in the series circuit. 'Shouldn't adding more bulbs *always* make them dimmer?' they ask. How do you help them reconcile this?",
+        options: [
+            ...genericPKOptions,
+            { id: 'math', text: 'Introduce Ohm\'s Law (V=IR) and equivalent resistance' }
+        ]
+    };
+
+    // --- Initialization ---
+    document.addEventListener('DOMContentLoaded', () => {
+        // Cache DOM elements
+        ckSection = document.getElementById('ck-section');
+        pkSection = document.getElementById('pk-section');
+        chatSection = document.getElementById('chat-section');
+        chatBox = document.getElementById('chat-box');
+        userInput = document.getElementById('user-input');
+        sendBtn = document.getElementById('send-btn');
+        typingIndicator = document.getElementById('typing-indicator');
+        ckResult = document.getElementById('ck-result');
+        
+        renderCKQuestions();
+    });
+
+    /**
+     * Dynamically builds the Content Knowledge questions from the 'database'
+     */
+    function renderCKQuestions() {
+        const container = document.getElementById('ck-questions-container');
+        let html = '';
+        userJourney.ckTotal = ckQuestions.length;
+
+        ckQuestions.forEach((q, index) => {
+            html += `
+                <div class="my-6 p-5 bg-slate-50 rounded-lg border border-slate-200">
+                    <p class="font-semibold text-slate-800 mb-3">${index + 1}. ${q.question}</p>
+                    <div class="flex flex-col gap-2 mt-3" role="radiogroup" aria-labelledby="label-q${index}">
+            `;
+            q.options.forEach(option => {
+                html += `
+                    <label class="flex items-center gap-3 p-3 rounded-lg hover:bg-blue-50 transition cursor-pointer">
+                        <input type="radio" name="${q.id}" value="${option}" class="form-radio text-blue-600 focus:ring-blue-500">
+                        <span>${option}</span>
+                    </label>
+                `;
+            });
+            html += `</div></div>`;
+        });
+        container.innerHTML = html;
+    }
+
+    /**
+     * STAGE 1: Submit CK
+     * Grades answers, updates state, and dynamically loads the correct PK scenario.
+     */
+    function submitCK() {
+        // Reset scores and errors
+        userJourney.ckScore = 0;
+        userJourney.ckAnswers = {};
+        userJourney.ckErrors = [];
+
+        // Grade the questions
+        ckQuestions.forEach(q => {
+            const chosen = document.querySelector(`input[name=${q.id}]:checked`);
+            if (chosen) {
+                userJourney.ckAnswers[q.concept] = chosen.value;
+                if (chosen.value === q.answer) {
+                    userJourney.ckScore++;
+                } else {
+                    userJourney.ckErrors.push(q.id); // Store the ID of the missed question
+                }
+            } else {
+                userJourney.ckAnswers[q.concept] = "No answer";
+                userJourney.ckErrors.push(q.id);
+            }
+        });
+
+        // Display result
+        ckResult.textContent = `Your Content Knowledge score: ${userJourney.ckScore} / ${userJourney.ckTotal}`;
+        if (userJourney.ckScore < userJourney.ckTotal) {
+            ckResult.classList.add('text-red-600');
+        } else {
+            ckResult.classList.add('text-green-600');
+        }
+
+        // --- ADAPTIVE LOGIC ---
+        // Choose the PK scenario based on performance
+        let scenarioToLoad;
+        if (userJourney.ckErrors.length > 0) {
+            // Load scenario for the *first* concept they got wrong
+            const firstErrorId = userJourney.ckErrors[0];
+            const missedQuestion = ckQuestions.find(q => q.id === firstErrorId);
+            scenarioToLoad = missedQuestion.pkScenarioIfWrong;
+        } else {
+            // They got 100% - give them the advanced one
+            scenarioToLoad = advancedPKScenario;
+        }
+        
+        userJourney.pkScenario = scenarioToLoad; // Save to state
+        renderPKScenario(scenarioToLoad); // Build the PK section HTML
+
+        // Transition to Stage 2
+        document.getElementById('submit-ck-btn').disabled = true;
+        setTimeout(() => {
+            ckSection.classList.add('hidden');
+            pkSection.classList.remove('hidden');
+            window.scrollTo(0, 0);
+        }, 1000);
+    }
+
+    /**
+     * Dynamically builds the Pedagogical Knowledge scenario
+     */
+    function renderPKScenario(scenario) {
+        document.getElementById('pk-scenario-text').textContent = scenario.text;
+        
+        const optionsContainer = document.getElementById('pk-options-container');
+        let html = '';
+        scenario.options.forEach(option => {
+            html += `
+                <label class="flex items-center gap-3 p-3 rounded-lg hover:bg-blue-50 transition cursor-pointer">
+                    <input type="checkbox" value="${option.id}" class="form-checkbox text-blue-600 rounded focus:ring-blue-500">
+                    <span>${option.text}</span>
+                </label>
+            `;
+        });
+        optionsContainer.innerHTML = html;
+    }
+
+    /**
+     * STAGE 2: Submit PK
+     * Saves PK response, transitions to chat, and triggers the *first* AI analysis.
+     */
+    function submitPK() {
+        const reasoning = document.getElementById('pk-text').value.trim();
+        const selectedOptions = Array.from(document.querySelectorAll('#pk-options-container input[type=checkbox]:checked'))
+                                     .map(cb => cb.value);
+
+        userJourney.pkResponseText = reasoning;
+        userJourney.pkResponseChoices = selectedOptions;
+
+        document.getElementById('submit-pk-btn').disabled = true;
+
+        // Transition to Stage 3
+        pkSection.classList.add('hidden');
+        chatSection.classList.remove('hidden');
+        window.scrollTo(0, 0);
+
+        // Start the analysis
+        analyzePerformance();
+    }
+
+    /**
+     * STAGE 3: Initial Analysis (First AI Call)
+     * Sends all context (CK+PK) to the AI for an initial assessment.
+     */
+    async function analyzePerformance() {
+        isAILoading = true;
+        sendBtn.disabled = true;
+        typingIndicator.classList.remove('hidden');
+        
+        // This system prompt is crucial. It sets the AI's role and task.
+        const systemPrompt = `
+            You are an expert pedagogical coach and a subject matter expert in physics (electricity).
+            A teacher is undergoing a PCK (Pedagogical Content Knowledge) diagnostic.
+            I will provide you with a JSON object of their performance.
+            
+            Your task is to:
+            1.  Briefly acknowledge their Content Knowledge score.
+            2.  Look at the *specific* pedagogical scenario they were given.
+            3.  Analyze their chosen pedagogical moves AND their justification.
+            4.  Provide a concise, 2-3 sentence analysis. Are their moves appropriate? Does their justification align with their content knowledge (or lack thereof)?
+            
+            Example: "Thanks for submitting. I see you scored [X/Y] on the content check. For the pedagogical task, your choice to use [Move] was a good start, but your justification missed [Concept]. Let's talk more about that."
+            
+            After this initial analysis, your role is to be a supportive tutor.
+        `;
+        
+        // The user "query" for this first call is the *entire journey data*
+        const userQuery = JSON.stringify(userJourney);
+
+        try {
+            const analysisText = await callGeminiAPI(systemPrompt, userQuery, false);
+            
+            // Add AI's analysis to chat
+            addMessageToChat('bot', analysisText);
+            // Add this analysis to the *start* of our official chat history
+            chatHistory.push({ role: "model", parts: [{ text: analysisText }] });
+            
+            // Add a follow-up prompt
+            const followUp = "Now, let's discuss this. What are your thoughts on this feedback? You can also ask me for help, such as 'draft a micro-teaching script for this scenario' or 'explain the concept of current more deeply.'";
+            addMessageToChat('bot', followUp);
+            chatHistory.push({ role: "model", parts: [{ text: followUp }] });
+
+        } catch (error) {
+            console.error("Error during initial analysis:", error);
+            addMessageToChat('bot', "I'm sorry, I encountered an error trying to analyze your results. Please try refreshing the page.", 'error');
+        } finally {
+            isAILoading = false;
+            sendBtn.disabled = false;
+            typingIndicator.classList.add('hidden');
+            userInput.focus();
+        }
+    }
+
+    /**
+     * STAGE 3: Send Chat Message (Subsequent AI Calls)
+     * Handles the ongoing conversation with the AI tutor.
+     */
+    async function sendMessage() {
+        const text = userInput.value.trim();
+        if (!text || isAILoading) return;
+
+        isAILoading = true;
+        sendBtn.disabled = true;
+        userInput.value = '';
+        typingIndicator.classList.remove('hidden');
+        
+        addMessageToChat('user', text);
+        // Add user's message to history
+        chatHistory.push({ role: "user", parts: [{ text: text }] });
+
+        // This system prompt guides the *ongoing* conversation
+        const systemPrompt = `
+            You are an expert pedagogical coach and physics expert.
+            Continue this conversation with the teacher.
+            Their initial diagnostic data has already been discussed.
+            Your role is to be supportive, ask guiding questions, and provide concrete, actionable advice (like scripts, explanations, or teaching strategies).
+            **When providing teaching plans, scripts, or strategies, use simple markdown for formatting (like bulleted lists, bold text, and horizontal rules '***') to make the output clear and structured.**
+            Be concise and clear.
+        `;
+
+        try {
+            const responseText = await callGeminiAPI(systemPrompt, null, true); // `true` to use history
+            
+            addMessageToChat('bot', responseText);
+            // Add AI's response to history
+            chatHistory.push({ role: "model", parts: [{ text: responseText }] });
+            
+        } catch (error) {
+            console.error("Error sending message:", error);
+            addMessageToChat('bot', "I'm sorry, I'm having trouble connecting. Please try that again in a moment.", 'error');
+        } finally {
+            isAILoading = false;
+            sendBtn.disabled = false;
+            typingIndicator.classList.add('hidden');
+            userInput.focus();
+        }
+    }
+
+    /**
+     * Re-usable helper to add a message to the chat UI
+     */
+    function addMessageToChat(role, text, type = 'normal') {
+        const msgDiv = document.createElement('div');
+        // Use marked.parse to render Markdown to HTML
+        msgDiv.innerHTML = marked.parse(text); 
+        
+        let baseClasses = 'p-3 rounded-lg max-w-[85%] shadow-sm text-left'; // Added text-left
+        
+        if (role === 'user') {
+            msgDiv.className = `${baseClasses} bg-blue-700 text-white self-end rounded-br-none`;
+        } else if (role === 'bot' && type === 'error') {
+            msgDiv.className = `${baseClasses} bg-red-100 text-red-800 self-start rounded-bl-none`;
+        } else { // 'bot' or 'system'
+            msgDiv.className = `${baseClasses} bg-blue-100 text-slate-800 self-start rounded-bl-none`;
+        }
+        
+        chatBox.appendChild(msgDiv);
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    // --- Gemini API Call Function with Backoff ---
+
+    /**
+     * Wrapper for fetch that includes exponential backoff.
+     */
+    async function fetchWithBackoff(url, options, retries = 3, delay = 1000) {
+        try {
+            const response = await fetch(url, options);
+            if (!response.ok) {
+                if (response.status === 429 && retries > 0) { // 429: Too Many Requests
+                    // Don't log to console, just retry
+                    await new Promise(res => setTimeout(res, delay));
+                    return fetchWithBackoff(url, options, retries - 1, delay * 2);
+                }
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            return response.json();
+        } catch (error) {
+            if (retries > 0) {
+                // Network error, retry
+                await new Promise(res => setTimeout(res, delay));
+                return fetchWithBackoff(url, options, retries - 1, delay * 2);
+            } else {
+                // All retries failed
+                console.error("Fetch error after retries:", error);
+                throw error;
+            }
+        }
+    }
+
+    /**
+     * Calls the Gemini API.
+     * @param {string} systemPrompt - The system instruction for the AI.
+     * @param {string|null} userQuery - The new user query (used for first call).
+     * @param {boolean} useHistory - Whether to send the entire chatHistory.
+     */
+    async function callGeminiAPI(systemPrompt, userQuery, useHistory) {
+        const payload = {
+            contents: useHistory ? chatHistory : [{ role: "user", parts: [{ text: userQuery }] }],
+            systemInstruction: {
+                parts: [{ text: systemPrompt }]
+            },
+            generationConfig: {
+                temperature: 0.7,
+                topK: 40,
+                topP: 0.95,
+                maxOutputTokens: 1024,
+            }
+        };
+
+        try {
+            const result = await fetchWithBackoff(apiUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (result.candidates && result.candidates.length > 0) {
+                const text = result.candidates[0].content.parts[0].text;
+                return text;
+            } else {
+                let errorMsg = "The AI returned an empty response.";
+                if(result.promptFeedback) {
+                    errorMsg += ` (Feedback: ${JSON.stringify(result.promptFeedback)})`;
+                }
+                console.error(errorMsg);
+                return "I'm sorry, I couldn't formulate a response. Please try rephrasing.";
+            }
+        } catch (error) {
+            console.error("Error in callGeminiAPI:", error);
+            return "There was a network error connecting to the AI. Please check your connection and try again.";
+        }
+    }
+
+</script>
+</body>
+</html>
